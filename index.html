@@ -18,6 +18,10 @@
       --ok-txt: #166534;
       --lock-bg: #ffe2e6;
       --lock-txt: #9f1239;
+      --split-bg: #fff0e5;
+      --split-txt: #9a3412;
+      --balik-bg: #f3f4f6;
+      --balik-txt: #374151;
     }
     * { box-sizing: border-box; }
     body {
@@ -61,7 +65,6 @@
 
     main { max-width: 1160px; margin: 18px auto; padding: 0 16px 40px; }
 
-    /* Login Card */
     .login-wrap {
       max-width: 420px; margin: 48px auto;
       background: var(--pink-card); border: 1.5px solid var(--border);
@@ -78,18 +81,19 @@
     }
     input:focus, select:focus { outline: none; border-color: var(--red-main); }
 
-    /* KPIs */
     .kpis {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px; margin-bottom: 16px;
     }
     .kpi {
       background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 12px 14px;
+      text-align: left; cursor: pointer; transition: .15s;
     }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--red-main); background: #fff9fb; }
     .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
     .kpi .val { font-size: 24px; font-weight: 800; color: var(--red-dark); margin-top: 2px; }
+    .kpi .hint { font-size: 10px; color: var(--muted); margin-top: 2px; }
 
-    /* Grid */
     .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
 
@@ -104,13 +108,14 @@
       border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .badge {
-      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
-    }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .badge-open { background: var(--ok-bg); color: var(--ok-txt); }
     .badge-lock { background: var(--lock-bg); color: var(--lock-txt); }
+    .badge-laku { background: var(--ok-bg); color: var(--ok-txt); }
+    .badge-balik { background: var(--balik-bg); color: var(--balik-txt); }
+    .badge-split { background: var(--split-bg); color: var(--split-txt); }
 
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     .tab-btn { flex: 1; padding: 8px; border-radius: 10px; background: var(--pink-bg); color: var(--muted); font-size: 13px; }
     .tab-btn.active { background: var(--red-main); color: #fff; }
 
@@ -121,7 +126,7 @@
       justify-content: space-between; align-items: center;
     }
     .tx-item.open { background: #fff9fb; }
-    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .settle-box {
       display: none; width: 100%; margin-top: 8px; padding-top: 10px;
       border-top: 1px dashed var(--border);
@@ -130,13 +135,34 @@
     .settle-box.show { display: grid; }
     .settle-box input, .settle-box select { margin-bottom: 0; }
 
+    /* Modal History */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(43,29,34,0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 760px; max-height: 85vh; overflow: auto;
+      background: #fff; border: 2px solid var(--border); border-radius: 20px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--pink-bg); color: var(--muted); border: 1px solid var(--border);
+    }
+    .chip.active { background: var(--red-main); color: #fff; border-color: var(--red-main); }
+
     .toast {
       position: fixed; right: 18px; bottom: 18px; z-index: 50;
       background: var(--red-dark); color: #fff; padding: 11px 16px;
       border-radius: 12px; font-size: 13px; font-weight: 600;
       box-shadow: 0 10px 24px rgba(0,0,0,0.18); display: none;
+      align-items: center; gap: 10px;
     }
-    .toast.show { display: block; }
+    .toast.show { display: flex; }
+    .toast button { padding: 4px 9px; font-size: 11px; border-radius: 8px; background: #fff; color: var(--red-dark); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -146,19 +172,19 @@
       <div class="brand-badge">🍓</div>
       <div>
         <h1>Cup Sleeve Jagoan</h1>
-        <p>Nama jagoan saja · Auto-sync tim pagi</p>
+        <p>Nama jagoan saja · Klik KPI buat cek history</p>
       </div>
     </div>
     <div class="top-actions hidden" id="topBar">
       <span class="pill" id="userBadge">🌷 Admin</span>
       <span class="pill" id="syncBadge">⏳ Sync...</span>
+      <button class="btn-soft" id="btnOpenHistory">📜 History</button>
       <button class="btn-soft" id="btnRefresh">🔄 Refresh</button>
       <button class="btn-soft" id="btnLogout">Keluar</button>
     </div>
   </header>
 
   <main>
-    <!-- LOGIN -->
     <section class="login-wrap" id="loginCard">
       <h2>Login Admin 🎀</h2>
       <p>Pilih nama kamu dan masukkan PIN supaya catatan transaksi otomatis rapi.</p>
@@ -169,18 +195,16 @@
       <button class="btn-red" style="width:100%" id="btnLogin">Masuk ✨</button>
     </section>
 
-    <!-- APP -->
     <section id="appView" class="hidden">
       <div class="kpis">
-        <div class="kpi"><div class="lbl">JAGOAN 🍓</div><div class="val" id="kTotal">0</div></div>
-        <div class="kpi"><div class="lbl">BISA BAWA 🟢</div><div class="val" id="kOpen">0</div></div>
-        <div class="kpi"><div class="lbl">TERKUNCI 🔒</div><div class="val" id="kLock">0</div></div>
-        <div class="kpi"><div class="lbl">SEDANG DIBAWA 🥤</div><div class="val" id="kCarry">0</div></div>
-        <div class="kpi"><div class="lbl">TOTAL LAKU ❤️</div><div class="val" id="kSold">0</div></div>
+        <button class="kpi" data-kpi="ALL"><div class="lbl">JAGOAN 🍓</div><div class="val" id="kTotal">0</div><div class="hint">Klik lihat daftar</div></button>
+        <button class="kpi" data-kpi="OPEN_M"><div class="lbl">BISA BAWA 🟢</div><div class="val" id="kOpen">0</div><div class="hint">Klik lihat daftar</div></button>
+        <button class="kpi" data-kpi="LOCKED"><div class="lbl">TERKUNCI 🔒</div><div class="val" id="kLock">0</div><div class="hint">Klik yg lock</div></button>
+        <button class="kpi" data-kpi="OPEN_TX"><div class="lbl">SEDANG DIBAWA 🥤</div><div class="val" id="kCarry">0</div><div class="hint">Klik antrean</div></button>
+        <button class="kpi" data-kpi="HISTORY"><div class="lbl">TOTAL LAKU ❤️</div><div class="val" id="kSold">0</div><div class="hint">Klik history Laku/Balik</div></button>
       </div>
 
       <div class="grid">
-        <!-- LEFT: CHECKOUT -->
         <div class="card" id="checkoutCard">
           <h3>📤 Checkout Jagoan</h3>
           <label for="searchJagoan">Cari Nama Jagoan</label>
@@ -200,7 +224,6 @@
           <button class="btn-red" style="width:100%" id="btnCheckout">Simpan Checkout 🍓</button>
         </div>
 
-        <!-- RIGHT: TRANSACTIONS -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <h3 style="margin:0;">📋 Daftar Transaksi</h3>
@@ -216,10 +239,34 @@
     </section>
   </main>
 
-  <div class="toast" id="toast"></div>
+  <!-- MODAL HISTORY / KPI DETAIL -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;" id="modalTitle">📜 History Transaksi</h3>
+        <button class="btn-soft" id="btnCloseModal">Tutup ✕</button>
+      </div>
+      <div id="modalStats" class="tx-meta" style="margin-bottom:10px;"></div>
+      <div class="filter-chips" id="modalChips">
+        <button class="chip active" data-mode="SETTLED_ALL">History: Semua</button>
+        <button class="chip" data-mode="LAKU">LAKU</button>
+        <button class="chip" data-mode="BALIK">BALIK</button>
+        <button class="chip" data-mode="SPLIT">SPLIT</button>
+        <button class="chip" data-mode="OPEN_TX">Sedang Dibawa</button>
+        <button class="chip" data-mode="LOCKED">Jagoan LOCKED</button>
+        <button class="chip" data-mode="OPEN_M">Jagoan OPEN</button>
+      </div>
+      <input id="modalSearch" type="text" placeholder="Cari nama jagoan / admin..." />
+      <div class="tx-list" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span id="toastText"></span>
+    <button id="toastAction" class="hidden">Lihat History</button>
+  </div>
 
   <script>
-    // Deployment ID kamu langsung dipasang di sini:
     const DEPLOYMENT_ID = "AKfycbwpzJTpNG1gYhMbPrt2JF_BoC0PoaDpa8gqN8OzzmzYKNEa8pF_SDT0jne0I_Qv5HuN";
     const API_URL = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec`;
 
@@ -229,19 +276,19 @@
       admins: [],
       transactions: [],
       tab: "OPEN",
+      modalMode: "SETTLED_ALL",
       openSettleId: null,
-      pollTimer: null,
       busy: false
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function showToast(msg) {
-      const t = $("toast");
-      t.textContent = msg;
-      t.classList.add("show");
+    function showToast(msg, withHistoryBtn = false) {
+      $("toastText").textContent = msg;
+      $("toastAction").classList.toggle("hidden", !withHistoryBtn);
+      $("toast").classList.add("show");
       clearTimeout(showToast._tm);
-      showToast._tm = setTimeout(() => t.classList.remove("show"), 3200);
+      showToast._tm = setTimeout(() => $("toast").classList.remove("show"), 4200);
     }
 
     async function apiGet(action = "bootstrap") {
@@ -258,15 +305,23 @@
       return res.json();
     }
 
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function tipeBadge(tipe) {
+      const t = String(tipe || "").toUpperCase();
+      if (t === "LAKU") return `<span class="badge badge-laku">LAKU</span>`;
+      if (t === "BALIK") return `<span class="badge badge-balik">BALIK</span>`;
+      if (t === "SPLIT") return `<span class="badge badge-split">SPLIT</span>`;
+      return `<span class="badge badge-balik">SETTLED</span>`;
+    }
+
     function renderAdminLoginOptions() {
       const sel = $("loginNama");
       const active = state.admins.filter(a => a.status === "ACTIVE" && a.nama_admin);
       sel.innerHTML = `<option value="">-- Pilih nama admin --</option>` +
         active.map(a => `<option value="${escapeHtml(a.nama_admin)}">${escapeHtml(a.nama_admin)} (${escapeHtml(a.role_akses || "BOTH")})</option>`).join("");
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
     function renderKPIs() {
@@ -287,16 +342,12 @@
       const q = $("searchJagoan").value.trim().toLowerCase();
       const sel = $("selectJagoan");
       const prev = sel.value;
-
       const filtered = state.masters.filter(m => m.nama_jagoan && m.nama_jagoan.toLowerCase().includes(q));
       sel.innerHTML = filtered.map(m => {
         const isLock = m.status_lock === "LOCKED";
         return `<option value="${escapeHtml(m.nama_jagoan)}" ${isLock ? "disabled" : ""}>${escapeHtml(m.nama_jagoan)} ${isLock ? "🔒 LOCKED" : `(sisa ${m.sisa_kuota})`}</option>`;
       }).join("");
-
-      if (prev && filtered.some(m => m.nama_jagoan === prev && m.status_lock !== "LOCKED")) {
-        sel.value = prev;
-      }
+      if (prev && filtered.some(m => m.nama_jagoan === prev && m.status_lock !== "LOCKED")) sel.value = prev;
       renderJagoanPreview();
     }
 
@@ -323,10 +374,10 @@
       const role = state.session?.role_akses || "BOTH";
       const canSettle = role === "SETTLE" || role === "BOTH";
 
-      const rows = state.transactions.filter(t =>
-        t.status_tx === state.tab &&
-        (!q || t.nama_jagoan.toLowerCase().includes(q) || (t.admin_checkout || "").toLowerCase().includes(q))
-      );
+      const rows = state.transactions
+        .filter(t => t.status_tx === state.tab && (!q || t.nama_jagoan.toLowerCase().includes(q) || (t.admin_checkout || "").toLowerCase().includes(q)))
+        .slice()
+        .reverse();
 
       if (!rows.length) {
         $("txList").innerHTML = `<div class="tx-meta">Belum ada data di tab ${state.tab} 🍓</div>`;
@@ -341,31 +392,18 @@
           <div class="tx-item ${isOpen ? "open" : ""}">
             <div>
               <b>${escapeHtml(t.nama_jagoan)}</b>
-              <span class="badge ${isOpen ? "badge-open" : "badge-lock"}">${isOpen ? "OPEN" : "SETTLED"}</span>
+              ${isOpen ? `<span class="badge badge-open">OPEN</span>` : tipeBadge(t.tipe_settle)}
               <div class="tx-meta">
                 Keluar: <b>${t.qty_keluar}</b> · Admin CO: <b>${escapeHtml(t.admin_checkout || "-")}</b>
-                ${!isOpen ? `· ${escapeHtml(t.tipe_settle)} (Laku ${t.qty_laku}, Balik ${t.qty_balik}) · Settle: <b>${escapeHtml(t.admin_settle || "-")}</b>` : ""}
+                ${!isOpen ? ` · Laku: <b>${t.qty_laku}</b>, Balik: <b>${t.qty_balik}</b> · Settle: <b>${escapeHtml(t.admin_settle || "-")}</b>${t.waktu_settle ? ` · ${escapeHtml(t.waktu_settle)}` : ""}` : ""}
               </div>
             </div>
             ${isOpen && canSettle ? `<button class="btn-soft" onclick="toggleSettle('${escapeHtml(key)}')">Settle ✨</button>` : ""}
             ${isOpen ? `
               <div class="settle-box ${expanded ? "show" : ""}" id="box-${escapeHtml(key)}">
-                <div>
-                  <label>Tipe</label>
-                  <select id="tipe-${escapeHtml(key)}" onchange="onTipeChange('${escapeHtml(key)}', ${t.qty_keluar})">
-                    <option value="LAKU">LAKU</option>
-                    <option value="BALIK">BALIK</option>
-                    <option value="SPLIT">SPLIT</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Laku</label>
-                  <input id="laku-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="${t.qty_keluar}" />
-                </div>
-                <div>
-                  <label>Balik</label>
-                  <input id="balik-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="0" />
-                </div>
+                <div><label>Tipe</label><select id="tipe-${escapeHtml(key)}" onchange="onTipeChange('${escapeHtml(key)}', ${t.qty_keluar})"><option value="LAKU">LAKU</option><option value="BALIK">BALIK</option><option value="SPLIT">SPLIT</option></select></div>
+                <div><label>Laku</label><input id="laku-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="${t.qty_keluar}" /></div>
+                <div><label>Balik</label><input id="balik-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="0" /></div>
                 <button class="btn-red" onclick="submitSettle('${escapeHtml(key)}', '${escapeHtml(t.tx_id)}', ${t.row_index})">Simpan</button>
               </div>
             ` : ""}
@@ -374,11 +412,64 @@
       }).join("");
     }
 
-    window.toggleSettle = (key) => {
-      state.openSettleId = state.openSettleId === key ? null : key;
-      renderTransactions();
-    };
+    function openModal(mode) {
+      state.modalMode = mode;
+      document.querySelectorAll("#modalChips .chip").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
+      $("historyModal").classList.add("show");
+      renderModal();
+    }
 
+    function renderModal() {
+      const q = $("modalSearch").value.trim().toLowerCase();
+      const mode = state.modalMode;
+      const settled = state.transactions.filter(t => t.status_tx === "SETTLED");
+      const lakuCup = settled.reduce((s, t) => s + Number(t.qty_laku || 0), 0);
+      const balikCup = settled.reduce((s, t) => s + Number(t.qty_balik || 0), 0);
+
+      $("modalStats").innerHTML = `Total Settled: <b>${settled.length}</b> · Cup Laku: <b>${lakuCup}</b> · Cup Balik: <b>${balikCup}</b>`;
+
+      if (mode === "LOCKED" || mode === "OPEN_M") {
+        const wantLock = mode === "LOCKED";
+        $("modalTitle").textContent = wantLock ? "🔒 Jagoan TERKUNCI" : "🟢 Jagoan BISA BAWA";
+        const list = state.masters.filter(m =>
+          m.nama_jagoan &&
+          (wantLock ? m.status_lock === "LOCKED" : m.status_lock !== "LOCKED") &&
+          (!q || m.nama_jagoan.toLowerCase().includes(q))
+        );
+        $("modalBody").innerHTML = list.length ? list.map(m => `
+          <div class="tx-item">
+            <div><b>${escapeHtml(m.nama_jagoan)}</b> <span class="badge ${wantLock ? "badge-lock" : "badge-open"}">${escapeHtml(m.status_lock)}</span></div>
+            <div class="tx-meta">Limit <b>${m.limit_cup}</b> · Laku <b>${m.total_laku}</b> · Sisa <b>${m.sisa_kuota}</b></div>
+          </div>
+        `).join("") : `<div class="tx-meta">Tidak ada data.</div>`;
+        return;
+      }
+
+      const isOpenTx = mode === "OPEN_TX";
+      $("modalTitle").textContent = isOpenTx ? "🥤 Sedang Dibawa (OPEN)" : `📜 History (${mode === "SETTLED_ALL" ? "Semua" : mode})`;
+      const rows = state.transactions.filter(t => {
+        if (isOpenTx && t.status_tx !== "OPEN") return false;
+        if (!isOpenTx && t.status_tx !== "SETTLED") return false;
+        if (!isOpenTx && mode !== "SETTLED_ALL" && String(t.tipe_settle || "").toUpperCase() !== mode) return false;
+        if (!q) return true;
+        return t.nama_jagoan.toLowerCase().includes(q) || (t.admin_settle || "").toLowerCase().includes(q) || (t.admin_checkout || "").toLowerCase().includes(q);
+      }).slice().reverse();
+
+      $("modalBody").innerHTML = rows.length ? rows.map(t => `
+        <div class="tx-item">
+          <div>
+            <b>${escapeHtml(t.nama_jagoan)}</b>
+            ${t.status_tx === "OPEN" ? `<span class="badge badge-open">OPEN</span>` : tipeBadge(t.tipe_settle)}
+            <div class="tx-meta">
+              Keluar: <b>${t.qty_keluar}</b> · CO: <b>${escapeHtml(t.admin_checkout || "-")}</b>
+              ${t.status_tx === "SETTLED" ? ` · Laku: <b>${t.qty_laku}</b>, Balik: <b>${t.qty_balik}</b> · Settle: <b>${escapeHtml(t.admin_settle || "-")}</b>${t.waktu_settle ? ` · ${escapeHtml(t.waktu_settle)}` : ""}` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("") : `<div class="tx-meta">Belum ada data.</div>`;
+    }
+
+    window.toggleSettle = (key) => { state.openSettleId = state.openSettleId === key ? null : key; renderTransactions(); };
     window.onTipeChange = (key, qtyKeluar) => {
       const tipe = $(`tipe-${key}`).value;
       if (tipe === "LAKU") { $(`laku-${key}`).value = qtyKeluar; $(`balik-${key}`).value = 0; }
@@ -389,23 +480,22 @@
       if (state.busy) return;
       state.busy = true;
       try {
+        const tipe_settle = $(`tipe-${key}`).value;
         const res = await apiPost({
           action: "settle",
           nama_admin: state.session.nama_admin,
           pin: state.session.pin,
           tx_id: txId,
           row_index: rowIndex,
-          tipe_settle: $(`tipe-${key}`).value,
+          tipe_settle,
           qty_laku: Number($(`laku-${key}`).value || 0),
           qty_balik: Number($(`balik-${key}`).value || 0)
         });
         if (!res.ok) return showToast("⚠️ " + (res.message || "Gagal settle"));
         state.openSettleId = null;
-        showToast("Settled! 🎉");
+        showToast(`Settled ${tipe_settle}! 🎉`, true);
         await refreshData();
-      } finally {
-        state.busy = false;
-      }
+      } finally { state.busy = false; }
     };
 
     async function refreshData() {
@@ -421,10 +511,11 @@
           renderKPIs();
           renderJagoanSelect();
           renderTransactions();
+          if ($("historyModal").classList.contains("show")) renderModal();
         }
         const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         $("syncBadge").textContent = `💗 Live ${now}`;
-      } catch (e) {
+      } catch {
         $("syncBadge").textContent = "⚠️ Offline";
       }
     }
@@ -436,17 +527,13 @@
       $("topBar").classList.toggle("hidden", !s);
       if (s) {
         $("userBadge").textContent = `🌷 ${s.nama_admin} · ${s.role_akses}`;
-        const canCO = s.role_akses === "CHECKOUT" || s.role_akses === "BOTH";
-        $("checkoutCard").style.opacity = canCO ? "1" : "0.55";
-        renderKPIs();
-        renderJagoanSelect();
-        renderTransactions();
+        $("checkoutCard").style.opacity = (s.role_akses === "CHECKOUT" || s.role_akses === "BOTH") ? "1" : "0.55";
+        renderKPIs(); renderJagoanSelect(); renderTransactions();
       }
     }
 
     $("btnLogin").addEventListener("click", async () => {
-      const nama_admin = $("loginNama").value;
-      const pin = $("loginPin").value.trim();
+      const nama_admin = $("loginNama").value, pin = $("loginPin").value.trim();
       if (!nama_admin || !pin) return showToast("Pilih nama & isi PIN dulu ya 🎀");
       const res = await apiPost({ action: "login", nama_admin, pin });
       if (!res.ok) return showToast("⚠️ " + (res.message || "Login gagal"));
@@ -456,60 +543,51 @@
       showToast(`Halo ${res.admin.nama_admin}! ✨`);
     });
 
-    $("btnLogout").addEventListener("click", () => {
-      state.session = null;
-      sessionStorage.removeItem("cup_session");
-      $("loginPin").value = "";
-      applySessionUI();
-    });
-
+    $("btnLogout").addEventListener("click", () => { state.session = null; sessionStorage.removeItem("cup_session"); $("loginPin").value = ""; applySessionUI(); });
     $("btnCheckout").addEventListener("click", async () => {
       if (state.busy) return;
-      const nama_jagoan = $("selectJagoan").value;
-      const qty_keluar = Number($("qtyKeluar").value || 0);
+      const nama_jagoan = $("selectJagoan").value, qty_keluar = Number($("qtyKeluar").value || 0);
       if (!nama_jagoan || qty_keluar <= 0) return showToast("Cek nama jagoan & qty keluar ya");
-      state.busy = true;
-      renderJagoanPreview();
+      state.busy = true; renderJagoanPreview();
       try {
-        const res = await apiPost({
-          action: "checkout",
-          nama_admin: state.session.nama_admin,
-          pin: state.session.pin,
-          nama_jagoan,
-          qty_keluar
-        });
+        const res = await apiPost({ action: "checkout", nama_admin: state.session.nama_admin, pin: state.session.pin, nama_jagoan, qty_keluar });
         if (!res.ok) return showToast("⚠️ " + (res.message || "Checkout gagal"));
         $("qtyKeluar").value = 1;
         showToast(`Checkout ${nama_jagoan} berhasil 🍓`);
         await refreshData();
-      } finally {
-        state.busy = false;
-        renderJagoanPreview();
-      }
+      } finally { state.busy = false; renderJagoanPreview(); }
     });
+
+    document.querySelectorAll(".kpi").forEach(btn => btn.addEventListener("click", () => {
+      const k = btn.dataset.kpi;
+      if (k === "LOCKED") openModal("LOCKED");
+      else if (k === "OPEN_M") openModal("OPEN_M");
+      else if (k === "OPEN_TX") openModal("OPEN_TX");
+      else openModal("SETTLED_ALL");
+    }));
+
+    $("btnOpenHistory").addEventListener("click", () => openModal("SETTLED_ALL"));
+    $("toastAction").addEventListener("click", () => { $("toast").classList.remove("show"); openModal("SETTLED_ALL"); });
+    $("btnCloseModal").addEventListener("click", () => $("historyModal").classList.remove("show"));
+    $("historyModal").addEventListener("click", (e) => { if (e.target.id === "historyModal") $("historyModal").classList.remove("show"); });
+    document.querySelectorAll("#modalChips .chip").forEach(c => c.addEventListener("click", () => openModal(c.dataset.mode)));
+    $("modalSearch").addEventListener("input", renderModal);
 
     $("searchJagoan").addEventListener("input", renderJagoanSelect);
     $("selectJagoan").addEventListener("change", renderJagoanPreview);
     $("searchTx").addEventListener("input", renderTransactions);
     $("btnRefresh").addEventListener("click", refreshData);
 
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.tab = btn.dataset.tab;
-        state.openSettleId = null;
-        renderTransactions();
-      });
-    });
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.tab = btn.dataset.tab; state.openSettleId = null; renderTransactions();
+    }));
 
-    // Boot
     const saved = sessionStorage.getItem("cup_session");
-    if (saved) {
-      try { state.session = JSON.parse(saved); } catch {}
-    }
+    if (saved) { try { state.session = JSON.parse(saved); } catch {} }
     refreshData().then(() => applySessionUI());
-    state.pollTimer = setInterval(() => { if (state.session && !state.busy) refreshData(); }, 12000);
+    setInterval(() => { if (state.session && !state.busy) refreshData(); }, 12000);
   </script>
 </body>
 </html>
