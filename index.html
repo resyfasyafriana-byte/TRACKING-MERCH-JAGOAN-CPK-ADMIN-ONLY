@@ -63,7 +63,7 @@
     .btn-soft { background: #fff; color: var(--red-dark); border: 1.5px solid var(--border); }
     .btn-soft:hover:not(:disabled) { background: var(--pink-soft); }
 
-    main { max-width: 1160px; margin: 18px auto; padding: 0 16px 40px; }
+    main { max-width: 1180px; margin: 18px auto; padding: 0 16px 40px; }
 
     .login-wrap {
       max-width: 420px; margin: 48px auto;
@@ -82,7 +82,7 @@
     input:focus, select:focus { outline: none; border-color: var(--red-main); }
 
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 10px; margin-bottom: 16px;
     }
     .kpi {
@@ -106,7 +106,7 @@
     .jagoan-preview {
       background: var(--pink-bg); border: 1px dashed var(--border);
       border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .badge-open { background: var(--ok-bg); color: var(--ok-txt); }
@@ -135,7 +135,6 @@
     .settle-box.show { display: grid; }
     .settle-box input, .settle-box select { margin-bottom: 0; }
 
-    /* Modal History */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(43,29,34,0.45);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
@@ -172,7 +171,7 @@
       <div class="brand-badge">🍓</div>
       <div>
         <h1>Cup Sleeve Jagoan</h1>
-        <p>Nama jagoan saja · Klik KPI buat cek history</p>
+        <p>Nama jagoan saja · Stok fisik 63 · Klik KPI buat cek history</p>
       </div>
     </div>
     <div class="top-actions hidden" id="topBar">
@@ -202,6 +201,7 @@
         <button class="kpi" data-kpi="LOCKED"><div class="lbl">TERKUNCI 🔒</div><div class="val" id="kLock">0</div><div class="hint">Klik yg lock</div></button>
         <button class="kpi" data-kpi="OPEN_TX"><div class="lbl">SEDANG DIBAWA 🥤</div><div class="val" id="kCarry">0</div><div class="hint">Klik antrean</div></button>
         <button class="kpi" data-kpi="HISTORY"><div class="lbl">TOTAL LAKU ❤️</div><div class="val" id="kSold">0</div><div class="hint">Klik history Laku/Balik</div></button>
+        <button class="kpi" data-kpi="HISTORY"><div class="lbl">SISA FISIK 📦</div><div class="val" id="kStock">63</div><div class="hint">Dari 63 cup fisik</div></button>
       </div>
 
       <div class="grid">
@@ -239,7 +239,6 @@
     </section>
   </main>
 
-  <!-- MODAL HISTORY / KPI DETAIL -->
   <div class="modal-backdrop" id="historyModal">
     <div class="modal">
       <div class="modal-head">
@@ -269,6 +268,7 @@
   <script>
     const DEPLOYMENT_ID = "AKfycbwpzJTpNG1gYhMbPrt2JF_BoC0PoaDpa8gqN8OzzmzYKNEa8pF_SDT0jne0I_Qv5HuN";
     const API_URL = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec`;
+    const TOTAL_FISIK = 63;
 
     const state = {
       session: null,
@@ -330,12 +330,14 @@
       const open = list.length - locked;
       const carry = state.transactions.filter(t => t.status_tx === "OPEN").reduce((s, t) => s + Number(t.qty_keluar || 0), 0);
       const sold = list.reduce((s, m) => s + Number(m.total_laku || 0), 0);
+      const stock = Math.max(0, TOTAL_FISIK - carry - sold);
 
       $("kTotal").textContent = list.length;
       $("kOpen").textContent = open;
       $("kLock").textContent = locked;
       $("kCarry").textContent = carry;
       $("kSold").textContent = sold;
+      $("kStock").textContent = stock;
     }
 
     function renderJagoanSelect() {
@@ -423,10 +425,13 @@
       const q = $("modalSearch").value.trim().toLowerCase();
       const mode = state.modalMode;
       const settled = state.transactions.filter(t => t.status_tx === "SETTLED");
+      const openTx = state.transactions.filter(t => t.status_tx === "OPEN");
       const lakuCup = settled.reduce((s, t) => s + Number(t.qty_laku || 0), 0);
       const balikCup = settled.reduce((s, t) => s + Number(t.qty_balik || 0), 0);
+      const carryCup = openTx.reduce((s, t) => s + Number(t.qty_keluar || 0), 0);
+      const sisaFisik = Math.max(0, TOTAL_FISIK - carryCup - lakuCup);
 
-      $("modalStats").innerHTML = `Total Settled: <b>${settled.length}</b> · Cup Laku: <b>${lakuCup}</b> · Cup Balik: <b>${balikCup}</b>`;
+      $("modalStats").innerHTML = `Total Fisik: <b>${TOTAL_FISIK}</b> · Sisa Fisik: <b>${sisaFisik}</b> · Settled: <b>${settled.length}</b> · Cup Laku: <b>${lakuCup}</b> · Cup Balik: <b>${balikCup}</b>`;
 
       if (mode === "LOCKED" || mode === "OPEN_M") {
         const wantLock = mode === "LOCKED";
