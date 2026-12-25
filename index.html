@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cup Sleeve Tracker 🍓</title>
+  <style>
+    :root {
+      --pink-bg: #fff5f8;
+      --pink-soft: #ffe4ec;
+      --pink-card: #ffffff;
+      --red-main: #d92d43;
+      --red-dark: #a61b2e;
+      --ink: #2b1d22;
+      --muted: #7a5c65;
+      --border: #f4cbd7;
+      --ok-bg: #e8f8ef;
+      --ok-txt: #166534;
+      --lock-bg: #ffe2e6;
+      --lock-txt: #9f1239;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--pink-bg) 0%, #fff 60%);
+      color: var(--ink);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: var(--red-main); color: #fff;
+      display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 4px 12px rgba(217,45,67,0.2);
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--pink-soft); color: var(--red-dark);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    button {
+      border: none; border-radius: 10px; padding: 9px 14px;
+      font-weight: 600; font-size: 13px; cursor: pointer; transition: .15s;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-red { background: var(--red-main); color: #fff; }
+    .btn-red:hover:not(:disabled) { background: var(--red-dark); }
+    .btn-soft { background: #fff; color: var(--red-dark); border: 1.5px solid var(--border); }
+    .btn-soft:hover:not(:disabled) { background: var(--pink-soft); }
+
+    main { max-width: 1160px; margin: 18px auto; padding: 0 16px 40px; }
+
+    /* Login Card */
+    .login-wrap {
+      max-width: 420px; margin: 48px auto;
+      background: var(--pink-card); border: 1.5px solid var(--border);
+      border-radius: 20px; padding: 26px;
+      box-shadow: 0 12px 30px rgba(217,45,67,0.08);
+    }
+    .login-wrap h2 { margin: 0 0 6px; font-size: 20px; }
+    .login-wrap p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      font-size: 14px; margin-bottom: 12px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--red-main); }
+
+    /* KPIs */
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 12px 14px;
+    }
+    .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 24px; font-weight: 800; color: var(--red-dark); margin-top: 2px; }
+
+    /* Grid */
+    .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 18px; padding: 16px;
+      box-shadow: 0 6px 18px rgba(217,45,67,0.04);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+
+    .jagoan-preview {
+      background: var(--pink-bg); border: 1px dashed var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .badge {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .badge-open { background: var(--ok-bg); color: var(--ok-txt); }
+    .badge-lock { background: var(--lock-bg); color: var(--lock-txt); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 8px; border-radius: 10px; background: var(--pink-bg); color: var(--muted); font-size: 13px; }
+    .tab-btn.active { background: var(--red-main); color: #fff; }
+
+    .tx-list { display: grid; gap: 10px; }
+    .tx-item {
+      border: 1.5px solid var(--border); border-radius: 14px; padding: 12px;
+      background: #fff; display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: space-between; align-items: center;
+    }
+    .tx-item.open { background: #fff9fb; }
+    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .settle-box {
+      display: none; width: 100%; margin-top: 8px; padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: end;
+    }
+    .settle-box.show { display: grid; }
+    .settle-box input, .settle-box select { margin-bottom: 0; }
+
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 50;
+      background: var(--red-dark); color: #fff; padding: 11px 16px;
+      border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.18); display: none;
+    }
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">🍓</div>
+      <div>
+        <h1>Cup Sleeve Jagoan</h1>
+        <p>Nama jagoan saja · Auto-sync tim pagi</p>
+      </div>
+    </div>
+    <div class="top-actions hidden" id="topBar">
+      <span class="pill" id="userBadge">🌷 Admin</span>
+      <span class="pill" id="syncBadge">⏳ Sync...</span>
+      <button class="btn-soft" id="btnRefresh">🔄 Refresh</button>
+      <button class="btn-soft" id="btnLogout">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LOGIN -->
+    <section class="login-wrap" id="loginCard">
+      <h2>Login Admin 🎀</h2>
+      <p>Pilih nama kamu dan masukkan PIN supaya catatan transaksi otomatis rapi.</p>
+      <label for="loginNama">Nama Admin</label>
+      <select id="loginNama"><option value="">Memuat daftar admin...</option></select>
+      <label for="loginPin">PIN</label>
+      <input id="loginPin" type="password" placeholder="Contoh: 1111" />
+      <button class="btn-red" style="width:100%" id="btnLogin">Masuk ✨</button>
+    </section>
+
+    <!-- APP -->
+    <section id="appView" class="hidden">
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">JAGOAN 🍓</div><div class="val" id="kTotal">0</div></div>
+        <div class="kpi"><div class="lbl">BISA BAWA 🟢</div><div class="val" id="kOpen">0</div></div>
+        <div class="kpi"><div class="lbl">TERKUNCI 🔒</div><div class="val" id="kLock">0</div></div>
+        <div class="kpi"><div class="lbl">SEDANG DIBAWA 🥤</div><div class="val" id="kCarry">0</div></div>
+        <div class="kpi"><div class="lbl">TOTAL LAKU ❤️</div><div class="val" id="kSold">0</div></div>
+      </div>
+
+      <div class="grid">
+        <!-- LEFT: CHECKOUT -->
+        <div class="card" id="checkoutCard">
+          <h3>📤 Checkout Jagoan</h3>
+          <label for="searchJagoan">Cari Nama Jagoan</label>
+          <input id="searchJagoan" type="text" placeholder="Ketik nama... misal Fajri" />
+
+          <label for="selectJagoan">Pilih Jagoan</label>
+          <select id="selectJagoan"></select>
+
+          <div class="jagoan-preview" id="jagoanInfo">
+            <span>Pilih nama jagoan dulu ya 🌷</span>
+            <span class="badge badge-open">-</span>
+          </div>
+
+          <label for="qtyKeluar">Qty Keluar</label>
+          <input id="qtyKeluar" type="number" min="1" value="1" />
+
+          <button class="btn-red" style="width:100%" id="btnCheckout">Simpan Checkout 🍓</button>
+        </div>
+
+        <!-- RIGHT: TRANSACTIONS -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0;">📋 Daftar Transaksi</h3>
+            <input id="searchTx" type="text" placeholder="Cari nama di antrean..." style="max-width:220px; margin:0;" />
+          </div>
+          <div class="tabs" style="margin-top:10px;">
+            <button class="tab-btn active" data-tab="OPEN">Perlu Settle ⏳</button>
+            <button class="tab-btn" data-tab="SETTLED">Sudah Settle ✅</button>
+          </div>
+          <div class="tx-list" id="txList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Deployment ID kamu langsung dipasang di sini:
+    const DEPLOYMENT_ID = "AKfycbwpzJTpNG1gYhMbPrt2JF_BoC0PoaDpa8gqN8OzzmzYKNEa8pF_SDT0jne0I_Qv5HuN";
+    const API_URL = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec`;
+
+    const state = {
+      session: null,
+      masters: [],
+      admins: [],
+      transactions: [],
+      tab: "OPEN",
+      openSettleId: null,
+      pollTimer: null,
+      busy: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => t.classList.remove("show"), 3200);
+    }
+
+    async function apiGet(action = "bootstrap") {
+      const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&t=${Date.now()}`);
+      return res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function renderAdminLoginOptions() {
+      const sel = $("loginNama");
+      const active = state.admins.filter(a => a.status === "ACTIVE" && a.nama_admin);
+      sel.innerHTML = `<option value="">-- Pilih nama admin --</option>` +
+        active.map(a => `<option value="${escapeHtml(a.nama_admin)}">${escapeHtml(a.nama_admin)} (${escapeHtml(a.role_akses || "BOTH")})</option>`).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function renderKPIs() {
+      const list = state.masters.filter(m => m.nama_jagoan);
+      const locked = list.filter(m => m.status_lock === "LOCKED").length;
+      const open = list.length - locked;
+      const carry = state.transactions.filter(t => t.status_tx === "OPEN").reduce((s, t) => s + Number(t.qty_keluar || 0), 0);
+      const sold = list.reduce((s, m) => s + Number(m.total_laku || 0), 0);
+
+      $("kTotal").textContent = list.length;
+      $("kOpen").textContent = open;
+      $("kLock").textContent = locked;
+      $("kCarry").textContent = carry;
+      $("kSold").textContent = sold;
+    }
+
+    function renderJagoanSelect() {
+      const q = $("searchJagoan").value.trim().toLowerCase();
+      const sel = $("selectJagoan");
+      const prev = sel.value;
+
+      const filtered = state.masters.filter(m => m.nama_jagoan && m.nama_jagoan.toLowerCase().includes(q));
+      sel.innerHTML = filtered.map(m => {
+        const isLock = m.status_lock === "LOCKED";
+        return `<option value="${escapeHtml(m.nama_jagoan)}" ${isLock ? "disabled" : ""}>${escapeHtml(m.nama_jagoan)} ${isLock ? "🔒 LOCKED" : `(sisa ${m.sisa_kuota})`}</option>`;
+      }).join("");
+
+      if (prev && filtered.some(m => m.nama_jagoan === prev && m.status_lock !== "LOCKED")) {
+        sel.value = prev;
+      }
+      renderJagoanPreview();
+    }
+
+    function renderJagoanPreview() {
+      const nama = $("selectJagoan").value;
+      const m = state.masters.find(x => x.nama_jagoan === nama);
+      const box = $("jagoanInfo");
+      if (!m) {
+        box.innerHTML = `<span>Tidak ada jagoan yang bisa dipilih</span><span class="badge badge-lock">LOCKED</span>`;
+        $("btnCheckout").disabled = true;
+        return;
+      }
+      const isLock = m.status_lock === "LOCKED";
+      box.innerHTML = `
+        <span>Limit <b>${m.limit_cup}</b> · Laku <b>${m.total_laku}</b> · Sisa <b>${m.sisa_kuota}</b></span>
+        <span class="badge ${isLock ? "badge-lock" : "badge-open"}">${isLock ? "🔒 LOCKED" : "🟢 OPEN"}</span>
+      `;
+      const role = state.session?.role_akses || "BOTH";
+      $("btnCheckout").disabled = isLock || state.busy || (role !== "CHECKOUT" && role !== "BOTH");
+    }
+
+    function renderTransactions() {
+      const q = $("searchTx").value.trim().toLowerCase();
+      const role = state.session?.role_akses || "BOTH";
+      const canSettle = role === "SETTLE" || role === "BOTH";
+
+      const rows = state.transactions.filter(t =>
+        t.status_tx === state.tab &&
+        (!q || t.nama_jagoan.toLowerCase().includes(q) || (t.admin_checkout || "").toLowerCase().includes(q))
+      );
+
+      if (!rows.length) {
+        $("txList").innerHTML = `<div class="tx-meta">Belum ada data di tab ${state.tab} 🍓</div>`;
+        return;
+      }
+
+      $("txList").innerHTML = rows.map((t, idx) => {
+        const key = t.tx_id || `${t.row_index}-${idx}`;
+        const isOpen = t.status_tx === "OPEN";
+        const expanded = state.openSettleId === key;
+        return `
+          <div class="tx-item ${isOpen ? "open" : ""}">
+            <div>
+              <b>${escapeHtml(t.nama_jagoan)}</b>
+              <span class="badge ${isOpen ? "badge-open" : "badge-lock"}">${isOpen ? "OPEN" : "SETTLED"}</span>
+              <div class="tx-meta">
+                Keluar: <b>${t.qty_keluar}</b> · Admin CO: <b>${escapeHtml(t.admin_checkout || "-")}</b>
+                ${!isOpen ? `· ${escapeHtml(t.tipe_settle)} (Laku ${t.qty_laku}, Balik ${t.qty_balik}) · Settle: <b>${escapeHtml(t.admin_settle || "-")}</b>` : ""}
+              </div>
+            </div>
+            ${isOpen && canSettle ? `<button class="btn-soft" onclick="toggleSettle('${escapeHtml(key)}')">Settle ✨</button>` : ""}
+            ${isOpen ? `
+              <div class="settle-box ${expanded ? "show" : ""}" id="box-${escapeHtml(key)}">
+                <div>
+                  <label>Tipe</label>
+                  <select id="tipe-${escapeHtml(key)}" onchange="onTipeChange('${escapeHtml(key)}', ${t.qty_keluar})">
+                    <option value="LAKU">LAKU</option>
+                    <option value="BALIK">BALIK</option>
+                    <option value="SPLIT">SPLIT</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Laku</label>
+                  <input id="laku-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="${t.qty_keluar}" />
+                </div>
+                <div>
+                  <label>Balik</label>
+                  <input id="balik-${escapeHtml(key)}" type="number" min="0" max="${t.qty_keluar}" value="0" />
+                </div>
+                <button class="btn-red" onclick="submitSettle('${escapeHtml(key)}', '${escapeHtml(t.tx_id)}', ${t.row_index})">Simpan</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.toggleSettle = (key) => {
+      state.openSettleId = state.openSettleId === key ? null : key;
+      renderTransactions();
+    };
+
+    window.onTipeChange = (key, qtyKeluar) => {
+      const tipe = $(`tipe-${key}`).value;
+      if (tipe === "LAKU") { $(`laku-${key}`).value = qtyKeluar; $(`balik-${key}`).value = 0; }
+      if (tipe === "BALIK") { $(`laku-${key}`).value = 0; $(`balik-${key}`).value = qtyKeluar; }
+    };
+
+    window.submitSettle = async (key, txId, rowIndex) => {
+      if (state.busy) return;
+      state.busy = true;
+      try {
+        const res = await apiPost({
+          action: "settle",
+          nama_admin: state.session.nama_admin,
+          pin: state.session.pin,
+          tx_id: txId,
+          row_index: rowIndex,
+          tipe_settle: $(`tipe-${key}`).value,
+          qty_laku: Number($(`laku-${key}`).value || 0),
+          qty_balik: Number($(`balik-${key}`).value || 0)
+        });
+        if (!res.ok) return showToast("⚠️ " + (res.message || "Gagal settle"));
+        state.openSettleId = null;
+        showToast("Settled! 🎉");
+        await refreshData();
+      } finally {
+        state.busy = false;
+      }
+    };
+
+    async function refreshData() {
+      $("syncBadge").textContent = "⏳ Sync...";
+      try {
+        const data = await apiGet("bootstrap");
+        if (!data.ok) throw new Error(data.message || "Gagal load");
+        state.masters = data.masters || [];
+        state.admins = data.admins || [];
+        state.transactions = data.transactions || [];
+        renderAdminLoginOptions();
+        if (state.session) {
+          renderKPIs();
+          renderJagoanSelect();
+          renderTransactions();
+        }
+        const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $("syncBadge").textContent = `💗 Live ${now}`;
+      } catch (e) {
+        $("syncBadge").textContent = "⚠️ Offline";
+      }
+    }
+
+    function applySessionUI() {
+      const s = state.session;
+      $("loginCard").classList.toggle("hidden", !!s);
+      $("appView").classList.toggle("hidden", !s);
+      $("topBar").classList.toggle("hidden", !s);
+      if (s) {
+        $("userBadge").textContent = `🌷 ${s.nama_admin} · ${s.role_akses}`;
+        const canCO = s.role_akses === "CHECKOUT" || s.role_akses === "BOTH";
+        $("checkoutCard").style.opacity = canCO ? "1" : "0.55";
+        renderKPIs();
+        renderJagoanSelect();
+        renderTransactions();
+      }
+    }
+
+    $("btnLogin").addEventListener("click", async () => {
+      const nama_admin = $("loginNama").value;
+      const pin = $("loginPin").value.trim();
+      if (!nama_admin || !pin) return showToast("Pilih nama & isi PIN dulu ya 🎀");
+      const res = await apiPost({ action: "login", nama_admin, pin });
+      if (!res.ok) return showToast("⚠️ " + (res.message || "Login gagal"));
+      state.session = { nama_admin: res.admin.nama_admin, role_akses: res.admin.role_akses, pin };
+      sessionStorage.setItem("cup_session", JSON.stringify(state.session));
+      applySessionUI();
+      showToast(`Halo ${res.admin.nama_admin}! ✨`);
+    });
+
+    $("btnLogout").addEventListener("click", () => {
+      state.session = null;
+      sessionStorage.removeItem("cup_session");
+      $("loginPin").value = "";
+      applySessionUI();
+    });
+
+    $("btnCheckout").addEventListener("click", async () => {
+      if (state.busy) return;
+      const nama_jagoan = $("selectJagoan").value;
+      const qty_keluar = Number($("qtyKeluar").value || 0);
+      if (!nama_jagoan || qty_keluar <= 0) return showToast("Cek nama jagoan & qty keluar ya");
+      state.busy = true;
+      renderJagoanPreview();
+      try {
+        const res = await apiPost({
+          action: "checkout",
+          nama_admin: state.session.nama_admin,
+          pin: state.session.pin,
+          nama_jagoan,
+          qty_keluar
+        });
+        if (!res.ok) return showToast("⚠️ " + (res.message || "Checkout gagal"));
+        $("qtyKeluar").value = 1;
+        showToast(`Checkout ${nama_jagoan} berhasil 🍓`);
+        await refreshData();
+      } finally {
+        state.busy = false;
+        renderJagoanPreview();
+      }
+    });
+
+    $("searchJagoan").addEventListener("input", renderJagoanSelect);
+    $("selectJagoan").addEventListener("change", renderJagoanPreview);
+    $("searchTx").addEventListener("input", renderTransactions);
+    $("btnRefresh").addEventListener("click", refreshData);
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tab = btn.dataset.tab;
+        state.openSettleId = null;
+        renderTransactions();
+      });
+    });
+
+    // Boot
+    const saved = sessionStorage.getItem("cup_session");
+    if (saved) {
+      try { state.session = JSON.parse(saved); } catch {}
+    }
+    refreshData().then(() => applySessionUI());
+    state.pollTimer = setInterval(() => { if (state.session && !state.busy) refreshData(); }, 12000);
+  </script>
+</body>
+</html>
